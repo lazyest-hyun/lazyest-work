@@ -342,14 +342,13 @@ final class EventDrivenRefreshScheduler {
     }
 
     private func updateTeamsPresenceRefreshDate(after now: Date, resetWhenActive: Bool) {
-        let hasActiveTeamsMeeting = teamsPresenceEnabled && meetings.contains(where: {
+        let hasActiveTeamsEvent = teamsPresenceEnabled && meetings.contains(where: {
             !$0.isAllDay &&
-                $0.hasMeetingSignal &&
                 $0.selfResponseStatus == .accepted &&
                 $0.start <= now &&
                 $0.end > now
         })
-        guard hasActiveTeamsMeeting else {
+        guard hasActiveTeamsEvent else {
             nextTeamsPresenceRefreshDate = nil
             return
         }

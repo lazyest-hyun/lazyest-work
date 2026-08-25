@@ -71,7 +71,7 @@ final class AppModel: ObservableObject {
     }
     @Published var teamsCallBlockPermissionPending = TeamsCallBlockSettings.loadPendingEnableAfterPermission()
     @Published var teamsCallBlockStatusText = "Teams call block is off."
-    @Published var teamsPresenceStatusText = "Connect Microsoft, then turn on Teams Busy for accepted meetings."
+    @Published var teamsPresenceStatusText = "Connect Microsoft, then turn on Teams Busy for accepted calendar events."
     @Published var teamsConnectionState = MicrosoftConnectionState.missingSetup
     @Published var teamsOperation = MicrosoftTeamsOperation.idle
     @Published var teamsSetupConfig = MicrosoftSetupSettings.load()
@@ -1206,7 +1206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 try await microsoftAuthClient.signIn(config: model.teamsSetupConfig)
                 await teamsPresenceService.reconcileManagedStateWithCurrentAccount()
                 await refreshMicrosoftConnectionState()
-                model.teamsPresenceStatusText = "Connected. Turn on Teams Busy for accepted meetings."
+                model.teamsPresenceStatusText = "Connected. Turn on Teams Busy for accepted calendar events."
                 syncTeamsPresence()
             } catch {
                 model.lastError = userFacingError(error)
@@ -1251,7 +1251,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 try await microsoftAuthClient.signIn(config: model.teamsSetupConfig)
                 await teamsPresenceService.reconcileManagedStateWithCurrentAccount()
                 await refreshMicrosoftConnectionState()
-                model.teamsPresenceStatusText = "Connected. Turn on Teams Busy for accepted meetings."
+                model.teamsPresenceStatusText = "Connected. Turn on Teams Busy for accepted calendar events."
                 syncTeamsPresence()
             } catch {
                 model.lastError = userFacingError(error)
@@ -1394,7 +1394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         model.teamsPresenceEnabled = true
         model.lastError = nil
         model.lastErrorRecovery = nil
-        model.teamsPresenceStatusText = "Checking accepted meetings now."
+        model.teamsPresenceStatusText = "Checking accepted calendar events now."
         refreshUI()
         syncTeamsPresence()
         updateScheduledMeetingRefreshes()
@@ -1521,7 +1521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if !automationEnabled {
                 return "Off. Cleared Teams preferred status."
             }
-            return "No active accepted meeting now. Cleared Teams preferred status."
+            return "No active accepted event now. Cleared Teams preferred status."
         case .pausedForManualOverride:
             return text.teamsManualPause
         case .idle:
@@ -1535,14 +1535,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return "Off. Teams Busy automation is disabled."
         }
         guard calendarConnected else {
-            return "Connect Google Calendar to use accepted meeting automation."
+            return "Connect Google Calendar to use accepted calendar event automation."
         }
 
         switch desiredState {
         case .active:
-            return "Active accepted meeting found. Teams Busy will refresh before it expires."
+            return "Active accepted calendar event found. Teams Busy will refresh before it expires."
         case .inactive:
-            return "Watching accepted meetings. No active accepted meeting now."
+            return "Watching accepted calendar events. No active accepted event now."
         }
     }
 
@@ -3447,6 +3447,9 @@ private struct EventDayGroup: Identifiable {
 private enum EventRowMetrics {
     static let primaryFont = Font.system(size: 12, weight: .semibold)
     static let secondaryFont = Font.system(size: 11, weight: .regular)
+    // Keep every response-status capsule on one vertical guide. Korean and
+    // English time strings otherwise size this column independently per row.
+    static let timeColumnWidth: CGFloat = 60
     static let primaryHeight: CGFloat = 18
     static let secondaryHeight: CGFloat = 16
     static let lineSpacing: CGFloat = 2
@@ -3588,8 +3591,11 @@ struct EventTimeColumn: View {
                 .minimumScaleFactor(0.85)
                 .frame(height: EventRowMetrics.secondaryHeight)
         }
-        .frame(height: EventRowMetrics.contentHeight, alignment: .topLeading)
-        .fixedSize(horizontal: true, vertical: false)
+        .frame(
+            width: EventRowMetrics.timeColumnWidth,
+            height: EventRowMetrics.contentHeight,
+            alignment: .topLeading
+        )
         .help(event.timeText)
     }
 }

@@ -128,11 +128,11 @@ struct AppText {
     var teamsSigningIn: String { s("Complete sign-in in browser…", "브라우저 로그인 대기…") }
     var teamsSigningOut: String { s("Signing out…", "로그아웃 중…") }
     var teamsCheckingConnection: String { s("Checking…", "확인 중…") }
-    var teamsMeetingBusy: String { s("Busy during meetings", "회의 중 Busy") }
+    var teamsMeetingBusy: String { s("Busy during calendar events", "일정 중 Busy") }
     var teamsSignInFirst: String { s("Sign in to Microsoft first", "Microsoft 로그인 후 사용") }
     var teamsResumeAfterSignIn: String { s("Will resume after Microsoft sign-in", "Microsoft 로그인 후 자동 재개") }
     var teamsCalendarRequired: String { s("Connect Google Calendar first", "Google 캘린더 연결 후 사용") }
-    var teamsBusyOffSubtitle: String { s("Automatically set Busy for accepted meetings · Off", "수락한 회의 중 자동 변경 · 꺼짐") }
+    var teamsBusyOffSubtitle: String { s("Automatically set Busy for accepted calendar events · Off", "수락한 일정 중 자동 변경 · 꺼짐") }
     var mail: String { s("Mail", "메일") }
     var inboxUnreadBadge: String { s("Inbox unread badge", "받은편지함 안 읽음 배지") }
     var inboxUnreadBadgeSubtitle: String { s("Unread count; rechecks briefly after Gmail opens.", "안 읽은 개수 · Gmail을 연 뒤 잠시 재확인") }
@@ -172,9 +172,9 @@ struct AppText {
     var teamsInstallCLI: String { s("Install CLI", "CLI 설치") }
     var teamsWorking: String { s("Working…", "처리 중…") }
     var teamsConnectBeforeEnable: String { s("Connect Microsoft before enabling Teams Busy", "Teams Busy를 켜기 전에 Microsoft를 연결하세요") }
-    var teamsBusyHelp: String { s("Set Teams Busy during accepted meetings", "수락한 회의 중 Teams를 Busy로 설정합니다") }
+    var teamsBusyHelp: String { s("Set Teams Busy during accepted calendar events", "수락한 일정 중 Teams를 Busy로 설정합니다") }
     var teamsInstallCLIHelp: String { s("Install Node.js and Microsoft 365 CLI", "Node.js와 Microsoft 365 CLI를 설치합니다") }
-    var teamsManualPause: String { s("Paused for this meeting because Teams status was changed manually.", "Teams 상태를 직접 변경해서 이 회의 동안 자동화를 멈췄습니다.") }
+    var teamsManualPause: String { s("Paused for this calendar event because Teams status was changed manually.", "Teams 상태를 직접 변경해서 이 일정 동안 자동화를 멈췄습니다.") }
 
     var callConfirmTitle: String { s("Start Teams call?", "Teams 통화를 시작할까요?") }
     var callConfirmMessage: String {
@@ -250,19 +250,21 @@ struct AppText {
     func localizedTeamsPresenceStatus(_ status: String) -> String {
         guard language == .korean else { return status }
         switch status {
-        case "Connect Microsoft, then turn on Teams Busy for accepted meetings.":
-            return "Microsoft 연결 후 회의 중 Busy를 켤 수 있습니다."
+        case "Connect Microsoft, then turn on Teams Busy for accepted meetings.",
+             "Connect Microsoft, then turn on Teams Busy for accepted calendar events.":
+            return "Microsoft 연결 후 일정 중 Busy를 켤 수 있습니다."
         case "Installing Microsoft 365 CLI.":
             return "Microsoft 365 CLI 설치 중…"
         case "Opening Microsoft CLI sign-in.", "Opening Microsoft sign-in.":
             return "Microsoft 로그인 여는 중…"
         case "Connected with Microsoft CLI. Turn on Teams Busy for accepted meetings.",
-             "Connected. Turn on Teams Busy for accepted meetings.":
-            return "연결됨 · 회의 중 Busy를 켤 수 있습니다."
+             "Connected. Turn on Teams Busy for accepted meetings.",
+             "Connected. Turn on Teams Busy for accepted calendar events.":
+            return "연결됨 · 일정 중 Busy를 켤 수 있습니다."
         case "Checking Microsoft CLI connection.":
             return "Microsoft 연결 확인 중…"
-        case "Checking accepted meetings now.":
-            return "수락한 회의 확인 중…"
+        case "Checking accepted meetings now.", "Checking accepted calendar events now.":
+            return "수락한 일정 확인 중…"
         case "Off. Teams Busy automation is disabled.":
             return "꺼짐"
         case "Off. Microsoft 365 CLI is not available.":
@@ -270,8 +272,9 @@ struct AppText {
         case "Off. Connect Microsoft with CLI before turning on Teams Busy.",
              "Connect Microsoft before turning on Teams Busy.":
             return "Microsoft 연결이 필요합니다."
-        case "Watching accepted meetings. No active accepted meeting now.":
-            return "켜짐 · 현재 진행 중인 회의 없음"
+        case "Watching accepted meetings. No active accepted meeting now.",
+             "Watching accepted calendar events. No active accepted event now.":
+            return "켜짐 · 현재 진행 중인 일정 없음"
         case "Teams Busy could not be updated.", "Microsoft CLI sign-in did not finish.", "Microsoft sign-in did not finish.":
             return "Teams 상태를 업데이트하지 못했습니다."
         case "Microsoft connection check failed.":
@@ -285,8 +288,9 @@ struct AppText {
                 status.hasPrefix("Teams preferred status is already Busy until ") {
                 return "켜짐 · Teams Busy 적용됨"
             }
-            if status.hasPrefix("No active accepted meeting now.") {
-                return "켜짐 · 현재 진행 중인 회의 없음"
+            if status.hasPrefix("No active accepted meeting now.") ||
+                status.hasPrefix("No active accepted event now.") {
+                return "켜짐 · 현재 진행 중인 일정 없음"
             }
             return "Teams 상태 확인 중…"
         }

@@ -11,7 +11,7 @@ Native macOS menu bar app for Google Workspace shortcuts, read-only Google Calen
 - Sends optional macOS desktop alerts before meetings.
 - Can turn on Do Not Disturb during accepted meetings.
 - Can ask for confirmation before Microsoft Teams outgoing call buttons and block Control-scroll zoom in Teams.
-- Can set Microsoft Teams status to Busy during accepted meetings through Microsoft Graph when delegated presence consent is available.
+- Can set Microsoft Teams status to Busy during accepted timed calendar events through Microsoft Graph when delegated presence consent is available.
 - Shows an optional Gmail Inbox unread badge, capped as `99+`.
 - Stores Google and Microsoft refresh credentials in Keychain.
 
@@ -90,9 +90,9 @@ This works for ordinary organization members only when their tenant allows users
 
 If the personal app is deleted from Entra ID, click **Set up again**, then **Sign in**. Cancelling sign-in or encountering a temporary network error does not delete an existing Microsoft credential.
 
-The settings card shows whether Lazyest Work set Teams preferred status to Busy, kept an existing Lazyest Work Busy value, cleared it, or is waiting for an active accepted meeting. Teams can take a few minutes to show a successful Microsoft Graph presence update.
+The settings card shows whether Lazyest Work set Teams preferred status to Busy, kept an existing Lazyest Work Busy value, cleared it, or is waiting for an active accepted timed calendar event. Teams can take a few minutes to show a successful Microsoft Graph presence update.
 
-Lazyest Work calls Microsoft Graph `setUserPreferredPresence` while a qualifying meeting is active and `clearUserPreferredPresence` when the meeting ends, the setting is turned off, or Microsoft is signed out.
+Lazyest Work calls Microsoft Graph `setUserPreferredPresence` while an accepted timed calendar event is active and `clearUserPreferredPresence` when the event ends, the setting is turned off, or Microsoft is signed out. Unlike the Do Not Disturb automation, Teams Busy does not require guests or a meeting link.
 
 ### Teams Call Block
 

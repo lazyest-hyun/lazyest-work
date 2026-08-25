@@ -168,9 +168,14 @@ struct LazyestWorkCoreBehaviorTest {
             "accepted current meeting enables Teams Busy"
         )
         expectEqual(
-            TeamsPresencePolicy.desiredState(events: [needsAction, declined, allDay, noMeetingSignal], now: focusNow, isEnabled: true),
+            TeamsPresencePolicy.desiredState(events: [needsAction, declined, allDay], now: focusNow, isEnabled: true),
             .inactive,
-            "Teams Busy ignores declined, unanswered, all-day, and non-meeting focus blocks"
+            "Teams Busy ignores declined, unanswered, and all-day events"
+        )
+        expectEqual(
+            TeamsPresencePolicy.desiredState(events: [noMeetingSignal], now: focusNow, isEnabled: true),
+            .active(until: noMeetingSignal.end, eventID: "focus-time"),
+            "Teams Busy applies to an accepted timed calendar event without guests or a meeting link"
         )
         let managedSession = TeamsPresencePolicy.managedSession(
             eventID: "accepted",

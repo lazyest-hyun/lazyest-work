@@ -164,7 +164,22 @@ public enum TeamsPresencePolicy {
         now: Date,
         isEnabled: Bool
     ) -> MeetingFocusState {
-        MeetingFocusPolicy.desiredState(events: events, now: now, isEnabled: isEnabled)
+        guard isEnabled else { return .inactive }
+        let activeEvents = events
+            .filter { !$0.isAllDay }
+            .filter { $0.selfResponseStatus == .accepted }
+            .filter { $0.start <= now && $0.end > now }
+            .sorted { lhs, rhs in
+                if lhs.end == rhs.end {
+                    return lhs.start < rhs.start
+                }
+                return lhs.end > rhs.end
+            }
+
+        guard let event = activeEvents.first else {
+            return .inactive
+        }
+        return .active(until: event.end, eventID: event.id)
     }
 
     public static func preferredPresenceRequest(
