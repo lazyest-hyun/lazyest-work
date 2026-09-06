@@ -2,11 +2,11 @@ import AppKit
 import Combine
 import Foundation
 import ImageIO
-#if GWS_FILE_KEYCHAIN
+#if LAZYEST_WORK_FILE_KEYCHAIN
 import GTMAppAuth
 #endif
 import LazyestWorkCore
-#if GWS_FILE_KEYCHAIN
+#if LAZYEST_WORK_FILE_KEYCHAIN
 import ObjectiveC
 #endif
 import ServiceManagement
@@ -217,102 +217,43 @@ private enum AppDateFormatters {
 
 @MainActor
 enum AppImages {
-    private static let googleBlue = NSColor(calibratedRed: 66.0 / 255.0, green: 133.0 / 255.0, blue: 244.0 / 255.0, alpha: 1)
-    private static let googleRed = NSColor(calibratedRed: 219.0 / 255.0, green: 68.0 / 255.0, blue: 55.0 / 255.0, alpha: 1)
-    private static let googleYellow = NSColor(calibratedRed: 244.0 / 255.0, green: 180.0 / 255.0, blue: 0, alpha: 1)
-    private static let googleGreen = NSColor(calibratedRed: 15.0 / 255.0, green: 157.0 / 255.0, blue: 88.0 / 255.0, alpha: 1)
-    private static let standardIcon = makeAppIcon(size: 18)
+    private static let standardIcon: NSImage = {
+        let symbol = NSImage(systemSymbolName: "briefcase", accessibilityDescription: "Lazyest Work") ?? NSImage()
+        let configured = symbol.withSymbolConfiguration(.init(pointSize: 16, weight: .medium)) ?? symbol
+        configured.size = NSSize(width: 18, height: 18)
+        configured.isTemplate = true
+        return configured
+    }()
 
     static func menuBarIcon(unreadCount: Int? = nil) -> NSImage {
-        guard let unreadCount, unreadCount > 0 else {
-            return standardIcon
-        }
-
-        return badgedMenuBarIcon(countText: UnreadCountFormatter.display(unreadCount))
+        guard let unreadCount, unreadCount > 0 else { return standardIcon }
+        // Template artwork stays legible in light, dark and selected menu bars.
+        // Keep the count outside the glyph so neither is obscured by a badge.
+        let text = UnreadCountFormatter.display(unreadCount)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
+            .foregroundColor: NSColor.black
+        ]
+        let labelSize = text.size(withAttributes: attributes)
+        let image = NSImage(size: NSSize(width: 23 + ceil(labelSize.width), height: 18))
+        image.lockFocus()
+        standardIcon.draw(in: NSRect(x: 0, y: 0, width: 18, height: 18))
+        text.draw(at: NSPoint(x: 23, y: floor((18 - labelSize.height) / 2)), withAttributes: attributes)
+        image.unlockFocus()
+        image.isTemplate = true
+        return image
     }
 
     static func headerIcon() -> NSImage {
         standardIcon
     }
 
-    private static func makeAppIcon(size: CGFloat) -> NSImage {
-        if let icon = bundledAppIcon(size: size) {
-            return icon
-        }
-
-        return googleWorkspaceIcon(size: size, dotSize: 4.2)
-    }
-
-    private static func badgedMenuBarIcon(countText: String) -> NSImage {
-        let size: CGFloat = 18
-        let image = NSImage(size: NSSize(width: size, height: size))
-        image.lockFocus()
-
-        standardIcon.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
-
-        let badgeHeight: CGFloat = 9.5
-        let badgeWidth = min(max(CGFloat(countText.count) * 4.3 + 6.0, badgeHeight), size - 1)
-        let badgeRect = NSRect(
-            x: size - badgeWidth,
-            y: size - badgeHeight,
-            width: badgeWidth,
-            height: badgeHeight
-        )
-
-        NSColor.systemRed.setFill()
-        NSBezierPath(roundedRect: badgeRect, xRadius: badgeHeight / 2, yRadius: badgeHeight / 2).fill()
-
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .center
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 6.0, weight: .bold),
-            .foregroundColor: NSColor.white,
-            .paragraphStyle: paragraphStyle
-        ]
-        countText.draw(in: badgeRect.insetBy(dx: 1.0, dy: 1.1), withAttributes: attributes)
-
-        image.unlockFocus()
-        image.isTemplate = false
-        return image
-    }
-
-    private static func bundledAppIcon(size: CGFloat) -> NSImage? {
-        guard let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-              let icon = NSImage(contentsOf: url) else {
-            return nil
-        }
-
-        icon.size = NSSize(width: size, height: size)
-        icon.isTemplate = false
-        return icon
-    }
-
     static func googleWorkspaceIcon(size: CGFloat, dotSize: CGFloat) -> NSImage {
-        let image = NSImage(size: NSSize(width: size, height: size))
-        let colors: [[NSColor]] = [
-            [googleBlue, googleRed, googleYellow],
-            [googleGreen, googleBlue, googleRed],
-            [googleYellow, googleGreen, googleBlue]
-        ]
-        let gap = (size - dotSize * 3) / 4
-
-        image.lockFocus()
-        NSGraphicsContext.current?.imageInterpolation = .high
-        for row in 0..<3 {
-            for column in 0..<3 {
-                colors[row][column].setFill()
-                let x = gap + CGFloat(column) * (dotSize + gap)
-                let y = gap + CGFloat(2 - row) * (dotSize + gap)
-                let rect = NSRect(x: x, y: y, width: dotSize, height: dotSize)
-                NSBezierPath(roundedRect: rect, xRadius: dotSize * 0.35, yRadius: dotSize * 0.35).fill()
-            }
-        }
-        image.unlockFocus()
-
-        image.isTemplate = false
-        return image
+        let symbol = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "Google Workspace") ?? NSImage()
+        symbol.size = NSSize(width: size, height: size)
+        symbol.isTemplate = true
+        return symbol
     }
-
 }
 
 private enum PopoverLayout {
@@ -2353,6 +2294,8 @@ struct LazyestWorkPopover: View {
         .frame(width: PopoverLayout.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .popoverSurface()
+        .tint(MenuAppearance.accent)
+        .accentColor(MenuAppearance.accent)
         .preferredColorScheme(model.appearance.colorScheme)
         .onAppear {
             onPreferredHeightChange(preferredHeight)
@@ -2596,6 +2539,7 @@ enum MenuSurfaceStyle {
 }
 
 enum MenuAppearance {
+    static let accent = Color(red: 0.30, green: 0.47, blue: 0.78)
     static func surfaceFill(
         _ style: MenuSurfaceStyle,
         colorScheme _: ColorScheme,
@@ -2689,18 +2633,19 @@ struct HeaderView: View {
             Text("Lazyest Work")
                 .font(.system(size: 13, weight: .semibold))
 
-            Text(text.googleAccountLine(connectionState))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Image(systemName: connectionState.isConnected ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 10))
+                .foregroundStyle(connectionState.isConnected ? MenuAppearance.accent : Color.secondary)
+                .help(text.googleAccountLine(connectionState))
+                .accessibilityLabel(text.googleAccountLine(connectionState))
 
             Spacer()
 
-            if isBusy {
-                ProgressView()
-                    .controlSize(.small)
-                    .frame(width: 24, height: 24)
-            }
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 24, height: 24)
+                .opacity(isBusy ? 1 : 0)
+                .accessibilityHidden(!isBusy)
 
             IconButton(symbolName: "arrow.clockwise", title: text.s("Refresh", "새로고침"), action: onRefresh)
                 .disabled(!connectionState.isConnected || isBusy)
@@ -2841,8 +2786,8 @@ struct FinishSetupCard: View {
                     Text(text.s("Finish setup", "설정 마무리"))
                         .font(.system(size: 14, weight: .semibold))
                     Text(text.s(
-                        "Optional settings that make the menu app feel alive.",
-                        "메뉴 앱을 더 편리하게 쓰기 위한 선택 설정입니다."
+                        "Choose what you need.",
+                        "필요한 기능만 켜세요."
                     ))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
@@ -3034,10 +2979,6 @@ struct LanguagePickerRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
             Spacer(minLength: 8)
@@ -3054,6 +2995,7 @@ struct LanguagePickerRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .menuSurface()
+        .help(subtitle)
     }
 }
 
@@ -3073,10 +3015,6 @@ struct AppearancePickerRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
             Spacer(minLength: 8)
@@ -3093,6 +3031,7 @@ struct AppearancePickerRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .menuSurface()
+        .help(subtitle)
     }
 }
 
@@ -3112,21 +3051,18 @@ struct NotificationToggleRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
             Spacer(minLength: 8)
 
-            Toggle("", isOn: $isOn)
+            Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .menuSurface()
+        .help(subtitle)
     }
 }
 
@@ -3164,7 +3100,7 @@ struct MeetingFocusToggleRow: View {
                     .controlSize(.small)
                     .help(approveHelp)
             } else {
-                Toggle("", isOn: $isOn)
+                Toggle(title, isOn: $isOn)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -3231,10 +3167,6 @@ struct SettingsInfoRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
             Spacer(minLength: 8)
@@ -3246,6 +3178,7 @@ struct SettingsInfoRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .menuSurface()
+        .help(subtitle)
     }
 }
 
@@ -4419,6 +4352,9 @@ struct AppSettingsView: View {
         }
         .onChange(of: currentTeamsCallBlockEnabled) { _, newValue in
             draftTeamsCallBlockEnabled = newValue
+        }
+        .onChange(of: currentTeamsControlScrollBlockEnabled) { _, newValue in
+            draftTeamsControlScrollBlockEnabled = newValue
         }
         .onChange(of: currentMailBadgeEnabled) { _, newValue in
             draftMailBadgeEnabled = newValue
@@ -5730,7 +5666,7 @@ final class GoogleSignInAuthClient {
     private let calendarScope = "https://www.googleapis.com/auth/calendar.events.readonly"
     private let legacyCalendarScope = "https://www.googleapis.com/auth/calendar.readonly"
     private let gmailLabelsScope = "https://www.googleapis.com/auth/gmail.labels"
-    private let signIn: GIDSignIn
+    private let signIn: GIDSignIn?
 
     init(authWindow: AuthWindow) {
         self.authWindow = authWindow
@@ -5739,10 +5675,10 @@ final class GoogleSignInAuthClient {
 
     func connectionState() -> ConnectionState {
         configureIfPossible()
-        guard GoogleOAuthConfiguration.current.isComplete else {
+        guard GoogleOAuthConfiguration.current.isComplete, signIn != nil else {
             return .missingBundleConfig
         }
-        guard let user = signIn.currentUser else {
+        guard let user = signIn?.currentUser else {
             return .signedOut
         }
         return .connected(
@@ -5752,16 +5688,16 @@ final class GoogleSignInAuthClient {
     }
 
     func configure(clientID: String) {
-        signIn.configuration = GIDConfiguration(clientID: clientID)
+        signIn?.configuration = GIDConfiguration(clientID: clientID)
     }
 
     func handle(url: URL) -> Bool {
-        signIn.handle(url)
+        signIn?.handle(url) ?? false
     }
 
     func restorePreviousSignIn() async throws {
         configureIfPossible()
-        guard GoogleOAuthConfiguration.current.isComplete else {
+        guard GoogleOAuthConfiguration.current.isComplete, let signIn else {
             throw AppError.missingBundleConfig
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -5779,10 +5715,9 @@ final class GoogleSignInAuthClient {
 
     func signIn(includeGmailLabels: Bool = false) async throws -> GoogleSignInGrant {
         configureIfPossible()
-        guard GoogleOAuthConfiguration.current.isComplete else {
+        guard GoogleOAuthConfiguration.current.isComplete, let signIn else {
             throw AppError.missingBundleConfig
         }
-        GoogleSignInFactory.removeUnreadableFileKeychainSessionBeforeInteractiveSignIn()
         let window = authWindow.present(
             message: includeGmailLabels
                 ? "Connect Calendar and Gmail unread count."
@@ -5825,7 +5760,7 @@ final class GoogleSignInAuthClient {
 
     func ensureGmailLabelsScope() async throws {
         configureIfPossible()
-        guard GoogleOAuthConfiguration.current.isComplete else {
+        guard GoogleOAuthConfiguration.current.isComplete, let signIn else {
             throw AppError.missingBundleConfig
         }
         guard let user = signIn.currentUser else {
@@ -5844,7 +5779,7 @@ final class GoogleSignInAuthClient {
             result = try await signIn.signIn(
                 withPresenting: window,
                 hint: user.profile?.email,
-                additionalScopes: [gmailLabelsScope]
+                additionalScopes: [calendarScope, gmailLabelsScope]
             )
         }
         if !hasGmailLabelsScope(result.user) {
@@ -5853,7 +5788,7 @@ final class GoogleSignInAuthClient {
     }
 
     private func currentUserWithUsableAccessToken() async throws -> GIDGoogleUser {
-        guard let user = signIn.currentUser else {
+        guard let user = signIn?.currentUser else {
             throw AppError.notSignedIn
         }
         if let expirationDate = user.accessToken.expirationDate,
@@ -5864,7 +5799,7 @@ final class GoogleSignInAuthClient {
     }
 
     private func refreshedCurrentUser() async throws -> GIDGoogleUser {
-        guard let user = signIn.currentUser else {
+        guard let user = signIn?.currentUser else {
             throw AppError.notSignedIn
         }
 
@@ -5891,7 +5826,7 @@ final class GoogleSignInAuthClient {
     }
 
     func signOut() {
-        signIn.signOut()
+        signIn?.signOut()
     }
 
     private func addGmailLabelsScope(
@@ -5912,7 +5847,7 @@ final class GoogleSignInAuthClient {
     }
 
     private func configureIfPossible() {
-        guard signIn.configuration == nil,
+        guard signIn?.configuration == nil,
               let clientID = GoogleOAuthConfiguration.current.clientID else {
             return
         }
@@ -5924,7 +5859,7 @@ enum GoogleSignInFactory {
     private static let authItemName = "auth"
 
     static var supportsPublicIncrementalScopes: Bool {
-        #if GWS_FILE_KEYCHAIN
+        #if LAZYEST_WORK_FILE_KEYCHAIN
         false
         #else
         true
@@ -5932,33 +5867,17 @@ enum GoogleSignInFactory {
     }
 
     @MainActor
-    static func makeSignIn() -> GIDSignIn {
-        #if GWS_FILE_KEYCHAIN
-        if let fileKeychainSignIn = makeMacFileKeychainSignIn() {
-            return fileKeychainSignIn
-        }
-        #endif
+    static func makeSignIn() -> GIDSignIn? {
+        #if LAZYEST_WORK_FILE_KEYCHAIN
+        // Do not silently switch stores if the pinned SDK contract changes.
+        // The caller keeps Google unavailable while local features still work.
+        return makeMacFileKeychainSignIn()
+        #else
         return GIDSignIn.sharedInstance
-    }
-
-    static func removeUnreadableFileKeychainSessionBeforeInteractiveSignIn() {
-        #if GWS_FILE_KEYCHAIN
-        let store = makeFileKeychainStore()
-        do {
-            _ = try store.retrieveAuthSession()
-        } catch {
-            do {
-                try store.removeAuthSession()
-                AppLog.lifecycle.notice("Removed an unreadable legacy Google Keychain session before reconnecting")
-            } catch {
-                // A missing or locked item needs no destructive fallback here.
-                // Google Sign-In will report the actionable error to the user.
-            }
-        }
         #endif
     }
 
-    #if GWS_FILE_KEYCHAIN
+    #if LAZYEST_WORK_FILE_KEYCHAIN
     private static func makeFileKeychainStore() -> KeychainStore {
         KeychainStore(
             itemName: authItemName,
@@ -5969,15 +5888,15 @@ enum GoogleSignInFactory {
     @MainActor
     private static func makeMacFileKeychainSignIn() -> GIDSignIn? {
         let store = makeFileKeychainStore()
-        guard let migrationClass = objc_getClass("GIDAuthStateMigration") as? AnyObject,
-              let migrationAllocated = migrationClass.perform(NSSelectorFromString("alloc"))?.takeRetainedValue(),
-              let migration = migrationAllocated
-                .perform(NSSelectorFromString("initWithKeychainStore:"), with: store)?
-                .takeUnretainedValue(),
+        // The SDK migration is file-Keychain -> data-protected Keychain.
+        // Our destination is already file-Keychain: running that migration
+        // would copy the auth item onto itself and then delete it.
+        let selector = NSSelectorFromString("initWithKeychainStore:authStateMigrationService:")
+        guard class_getInstanceMethod(GIDSignIn.self, selector) != nil,
               let signInClass = GIDSignIn.self as AnyObject?,
               let signInAllocated = signInClass.perform(NSSelectorFromString("alloc"))?.takeRetainedValue(),
               let signIn = signInAllocated
-                .perform(NSSelectorFromString("initWithKeychainStore:authStateMigrationService:"), with: store, with: migration)?
+                .perform(selector, with: store, with: nil)?
                 .takeUnretainedValue() as? GIDSignIn else {
             return nil
         }
@@ -6782,7 +6701,11 @@ extension String {
     }
 }
 
+#if LAZYEST_WORK_PREVIEW
+try WorkPreviewRenderer.run()
+#else
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 app.run()
+#endif

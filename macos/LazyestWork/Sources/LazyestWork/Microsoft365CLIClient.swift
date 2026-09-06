@@ -34,13 +34,18 @@ private struct Microsoft365OwnedApplication: Decodable {
     var isReusableLazyestWorkPersonalApp: Bool {
         guard displayName == "Lazyest Work Personal",
               signInAudience == "AzureADMyOrg",
-              publicClient.redirectUris.contains("http://localhost"),
+              publicClient.redirectUris == ["http://localhost"],
+              requiredResourceAccess.count == 1,
               let graphAccess = requiredResourceAccess.first(where: {
                   $0.resourceAppId.caseInsensitiveCompare("00000003-0000-0000-c000-000000000000") == .orderedSame
               }) else {
             return false
         }
 
+        guard graphAccess.resourceAccess.count == 2,
+              graphAccess.resourceAccess.allSatisfy({ $0.type.caseInsensitiveCompare("Scope") == .orderedSame }) else {
+            return false
+        }
         let delegatedPermissionIDs = Set(
             graphAccess.resourceAccess
                 .filter { $0.type.caseInsensitiveCompare("Scope") == .orderedSame }
@@ -643,27 +648,29 @@ final class Microsoft365CLIClient: @unchecked Sendable {
         }
     }
 
+    private static var privateInstallDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Lazyest Work/Tools/microsoft365", isDirectory: true)
+    }
+
     private static func install() async throws {
-        if installedCommand() != nil { return }
-
-        if findExecutable(named: "npm") == nil {
-            guard let brew = findExecutable(named: "brew") else {
-                throw AppError.api("Homebrew is required to install Node.js and Microsoft 365 CLI.")
-            }
-            try await runInstaller(executableURL: brew, arguments: ["install", "node"], timeout: 900)
-        }
-
         guard let npm = findExecutable(named: "npm") else {
-            throw AppError.api("Node.js installation finished, but npm was not found.")
+            throw AppError.api("Install Node.js LTS from nodejs.org, then retry Microsoft setup. Google and local Teams controls are available without it.")
         }
+        // A private prefix works for ordinary users and never changes an
+        // existing global CLI installation or requests administrator access.
+        try FileManager.default.createDirectory(
+            at: privateInstallDirectory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
         try await runInstaller(
             executableURL: npm,
-            arguments: ["install", "-g", "\(packageName)@latest"],
+            arguments: ["install", "--global", "--prefix", privateInstallDirectory.path, "--no-audit", "--no-fund", "\(packageName)@latest"],
             timeout: 900
         )
-
         guard installedCommand() != nil else {
-            throw AppError.api("Microsoft 365 CLI installation finished, but m365 was not found.")
+            throw AppError.api("Microsoft setup finished, but its sign-in tool could not be found. Try again from Settings.")
         }
     }
 
@@ -706,7 +713,8 @@ final class Microsoft365CLIClient: @unchecked Sendable {
 
     private static func findExecutable(named name: String) -> URL? {
         let pathValue = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        var directories = pathValue.split(separator: ":").map(String.init)
+        var directories = [privateInstallDirectory.appendingPathComponent("bin").path]
+        directories.append(contentsOf: pathValue.split(separator: ":").map(String.init))
         directories.append(contentsOf: ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
 
         var seen = Set<String>()

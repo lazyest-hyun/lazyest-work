@@ -22,7 +22,7 @@ send desktop mail alerts in the public-safe scope set.
 
 For an unmanaged installation, Microsoft Teams presence setup uses the real
 Microsoft 365 CLI once to create a single-tenant, user-owned public client
-without administrator consent. Lazyest Work stores its public client and tenant
+when the organization allows member app registration and delegated consent. Lazyest Work stores its public client and tenant
 IDs in app preferences. Sign-in then uses OAuth authorization code with PKCE and
 a temporary localhost callback, requests delegated `User.Read` and
 `Presence.ReadWrite` access, and stores the refresh credential in Keychain. No

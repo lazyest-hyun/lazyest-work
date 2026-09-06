@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMPDIR="$(mktemp -d)"
-trap 'rm -rf "$TMPDIR"' EXIT
+TEST_DIRECTORY="$(mktemp -d)"
+trap 'rm -rf "$TEST_DIRECTORY"' EXIT
 
-cat > "$TMPDIR/TestLazyestWorkCore.swift" <<'SWIFT'
+cat > "$TEST_DIRECTORY/TestLazyestWorkCore.swift" <<'SWIFT'
 import Foundation
 
 struct StubEvent: MenuEventRepresentable, FocusEventRepresentable {
@@ -236,6 +236,28 @@ struct LazyestWorkCoreBehaviorTest {
         expectEqual(changingGmailPlan.nextStep(observedCount: 2), .wait(5), "new Gmail count starts a fresh stable window")
         expectEqual(changingGmailPlan.nextStep(observedCount: 2), .stopBecauseCountSettled, "new Gmail count settles cleanly")
 
+        let callback = URL(string: "http://localhost:49152/?state=expected&code=sample-code")!
+        expectEqual(try? MicrosoftOAuthCallback.authorizationCode(from: callback, expectedState: "expected"), "sample-code", "valid PKCE callback is accepted")
+        let rejectedCallbacks: [(String, MicrosoftOAuthCallback.Failure)] = [
+            ("state=other&code=sample-code", .invalidState),
+            ("state=expected&state=other&code=sample-code", .invalidState),
+            ("state=expected&code=one&code=two", .missingCode),
+            ("state=expected&error=access_denied", .denied),
+            ("state=other&error=access_denied", .invalidState),
+            ("state=expected&error=access_denied&error_description=AADSTS90094", .organizationPolicy),
+            ("state=expected", .missingCode)
+        ]
+        for (query, expected) in rejectedCallbacks {
+            do {
+                _ = try MicrosoftOAuthCallback.authorizationCode(from: URL(string: "http://localhost/?" + query)!, expectedState: "expected")
+                fatalError("An invalid OAuth callback was accepted")
+            } catch let failure as MicrosoftOAuthCallback.Failure {
+                expectEqual(failure, expected, "OAuth callbacks validate state before handling provider errors")
+            } catch {
+                fatalError("Unexpected callback failure: \(error)")
+            }
+        }
+
         print("PASS: LazyestWorkCore behavior")
     }
 }
@@ -244,7 +266,8 @@ SWIFT
 swiftc \
   "$ROOT/macos/LazyestWork/Sources/LazyestWorkCore/LazyestWorkCore.swift" \
   "$ROOT/macos/LazyestWork/Sources/LazyestWorkCore/GmailUnreadReconciliationPlan.swift" \
+  "$ROOT/macos/LazyestWork/Sources/LazyestWorkCore/MicrosoftOAuthCallback.swift" \
   "$ROOT/macos/LazyestWork/Sources/LazyestWorkCore/TeamsInputProtectionPolicy.swift" \
-  "$TMPDIR/TestLazyestWorkCore.swift" \
-  -o "$TMPDIR/lazyest-work-core-test"
-"$TMPDIR/lazyest-work-core-test"
+  "$TEST_DIRECTORY/TestLazyestWorkCore.swift" \
+  -o "$TEST_DIRECTORY/lazyest-work-core-test"
+"$TEST_DIRECTORY/lazyest-work-core-test"

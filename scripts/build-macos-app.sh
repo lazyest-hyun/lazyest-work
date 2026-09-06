@@ -19,10 +19,8 @@ CODE_SIGN_IDENTITY="${GWS_CODESIGN_IDENTITY:-}"
 BUILD_MODE="${GWS_BUILD_MODE:-local}"
 APP_VERSION="${GWS_APP_VERSION:-$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")}"
 APP_BUILD_NUMBER="${GWS_APP_BUILD_NUMBER:-$(tr -d '[:space:]' < "$ROOT_DIR/BUILD_NUMBER")}"
-# Reuse the established local signing identity when available. Changing the
-# bundle identifier still requires fresh macOS privacy grants after migration.
-LOCAL_CODE_SIGN_IDENTITY="GWS Menu Local Code Signing"
-FALLBACK_LOCAL_CODE_SIGN_IDENTITY="MacBootstrap Local Code Signing"
+# Source builds use ad-hoc signing unless an identity is explicitly supplied.
+# Distribution builds require a Developer ID Application identity.
 USE_AD_HOC_SIGNING=0
 CODESIGN_TIMESTAMP_ARGS=(--timestamp)
 
@@ -106,17 +104,7 @@ if [[ "$USE_AD_HOC_SIGNING" -eq 0 && -z "$CODE_SIGN_IDENTITY" && "$BUILD_MODE" =
   )"
 fi
 
-if [[ "$USE_AD_HOC_SIGNING" -eq 0 && -z "$CODE_SIGN_IDENTITY" && "$BUILD_MODE" == "local" ]] &&
-  security find-identity -v -p codesigning 2>/dev/null | grep -F "\"$LOCAL_CODE_SIGN_IDENTITY\"" >/dev/null; then
-  CODE_SIGN_IDENTITY="$LOCAL_CODE_SIGN_IDENTITY"
-fi
-
-if [[ "$USE_AD_HOC_SIGNING" -eq 0 && -z "$CODE_SIGN_IDENTITY" && "$BUILD_MODE" == "local" ]] &&
-  security find-identity -v -p codesigning 2>/dev/null | grep -F "\"$FALLBACK_LOCAL_CODE_SIGN_IDENTITY\"" >/dev/null; then
-  CODE_SIGN_IDENTITY="$FALLBACK_LOCAL_CODE_SIGN_IDENTITY"
-fi
-
-if [[ "$CODE_SIGN_IDENTITY" == "$LOCAL_CODE_SIGN_IDENTITY" || "$CODE_SIGN_IDENTITY" == "$FALLBACK_LOCAL_CODE_SIGN_IDENTITY" ]]; then
+if [[ -n "$CODE_SIGN_IDENTITY" && "$CODE_SIGN_IDENTITY" != "Developer ID Application:"* ]]; then
   CODESIGN_TIMESTAMP_ARGS=(--timestamp=none)
 fi
 
@@ -132,6 +120,21 @@ case "$CODE_SIGN_IDENTITY" in
     exit 64
     ;;
 esac
+
+if [[ ! "$BUNDLE_ID" =~ ^[A-Za-z0-9]+(\.[A-Za-z0-9-]+)+$ ]]; then
+  echo "GWS_BUNDLE_ID must be a reverse-DNS bundle identifier." >&2
+  exit 64
+fi
+if [[ -n "$MICROSOFT_CLIENT_ID" ]]; then
+  if [[ ! "$MICROSOFT_CLIENT_ID" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$ ]]; then
+    echo "GWS_MICROSOFT_CLIENT_ID must be a public application UUID." >&2
+    exit 64
+  fi
+  if [[ ! "$MICROSOFT_TENANT_ID" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]; then
+    echo "GWS_MICROSOFT_TENANT_ID must be an organization domain or UUID." >&2
+    exit 64
+  fi
+fi
 
 GOOGLE_OAUTH_ENABLED=0
 if [[ -n "$GOOGLE_CLIENT_ID" || -n "$GOOGLE_REVERSED_CLIENT_ID" ]]; then
@@ -178,8 +181,14 @@ fi
 SWIFT_BUILD_ARGS=(
   --package-path "$PACKAGE_DIR"
   -c release
+  -j "${LAZYEST_BUILD_JOBS:-4}"
   -Xswiftc -gnone
-  -Xswiftc -DGWS_FILE_KEYCHAIN
+  -Xswiftc -file-prefix-map
+  -Xswiftc "$ROOT_DIR=."
+  -Xcc -g0
+  -Xcc "-ffile-prefix-map=$ROOT_DIR=."
+  -Xcc "-fdebug-prefix-map=$ROOT_DIR=."
+  -Xswiftc -DLAZYEST_WORK_FILE_KEYCHAIN
 )
 swift build "${SWIFT_BUILD_ARGS[@]}"
 
@@ -274,6 +283,8 @@ $URL_TYPES_PLIST
 </plist>
 PLIST
 
+"$ROOT_DIR/scripts/prepare-release-binary.sh" "$MACOS_DIR/LazyestWork"
+
 if [[ -n "$CODE_SIGN_IDENTITY" ]]; then
   # Google Sign-In uses the macOS file-based Keychain so the direct-distribution
   # app does not depend on a data-protection access group or provisioning
@@ -284,7 +295,9 @@ else
     echo "Distribution build requires a Developer ID Application signing identity." >&2
     exit 78
   fi
-  codesign --force --sign - "$APP_DIR" >/dev/null 2>&1 || true
+  codesign --force --sign - "$APP_DIR" >/dev/null
 fi
 
+plutil -lint "$CONTENTS_DIR/Info.plist" >/dev/null
+codesign --verify --deep --strict "$APP_DIR"
 echo "$APP_DIR"

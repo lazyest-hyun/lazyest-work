@@ -530,9 +530,18 @@ private final class MicrosoftOAuthLoopbackServer: @unchecked Sendable {
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>\(title)</title>
+          <style>
+            :root { color-scheme: light dark; font: 16px -apple-system, BlinkMacSystemFont, sans-serif; }
+            body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: light-dark(#f6f7f9, #17191d); color: light-dark(#272b33, #eef0f4); }
+            main { width: min(420px, calc(100% - 64px)); padding: 32px; }
+            .brand { color: #6487c3; font-size: 13px; font-weight: 600; }
+            h1 { font-size: 24px; letter-spacing: -.4px; line-height: 1.3; }
+            p { line-height: 1.6; opacity: .75; }
+          </style>
         </head>
         <body>
           <main>
+            <span class="brand">Lazyest Work</span>
             <h1>\(title)</h1>
             <p>\(message)</p>
           </main>
@@ -647,6 +656,8 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
     private let tokenStore = MicrosoftTokenStore()
     private var config = MicrosoftSetupSettings.load()
     private var currentSession: ASWebAuthenticationSession?
+    private var refreshTask: Task<MicrosoftTokenSet, Error>?
+    private var credentialGeneration = 0
     private let scopes = ["offline_access", "User.Read", "Presence.ReadWrite"]
     /// Token endpoint errors that only a fresh interactive sign-in can clear.
     private static let reauthenticationErrorCodes: Set<String> = [
@@ -661,6 +672,11 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
     }
 
     func configure(_ config: MicrosoftSetupConfig) {
+        if self.config != config {
+            credentialGeneration += 1
+            refreshTask?.cancel()
+            refreshTask = nil
+        }
         self.config = config
     }
 
@@ -679,6 +695,7 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
         let normalized = try config.normalized()
         configure(normalized)
 
+        let generation = credentialGeneration
         let verifier = PKCE.randomVerifier()
         let state = UUID().uuidString
         let grant = try await authorizationGrant(verifier: verifier, state: state, config: normalized)
@@ -688,6 +705,9 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
         tokenSet.userID = profile.id
         tokenSet.clientID = normalized.clientID
         tokenSet.tenantID = normalized.tenantID
+        guard generation == credentialGeneration, (try? self.config.normalized()) == normalized else {
+            throw CancellationError()
+        }
         try await tokenStore.save(tokenSet)
     }
 
@@ -701,16 +721,30 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
             return tokenSet.accessToken
         }
 
+        if let refreshTask {
+            return try await refreshTask.value.accessToken
+        }
+        let generation = credentialGeneration
+        let originalTokenSet = tokenSet
+        let task = Task { @MainActor in
+            let refreshed = try await self.refresh(originalTokenSet, config: normalized)
+            try Task.checkCancellation()
+            guard generation == self.credentialGeneration, (try? self.config.normalized()) == normalized else {
+                throw CancellationError()
+            }
+            try await self.tokenStore.save(refreshed)
+            return refreshed
+        }
+        refreshTask = task
+        defer {
+            if generation == credentialGeneration { refreshTask = nil }
+        }
         do {
-            tokenSet = try await refresh(tokenSet, config: normalized)
+            tokenSet = try await task.value
         } catch AppError.microsoftNotSignedIn {
-            // The stored credential is dead. Dropping it moves the account to
-            // signed out so the user is asked to reconnect, instead of leaving
-            // a connection that reads as live and fails on every use.
-            try? await tokenStore.clear()
+            if generation == credentialGeneration { try? await tokenStore.clear() }
             throw AppError.microsoftNotSignedIn
         }
-        try await tokenStore.save(tokenSet)
         return tokenSet.accessToken
     }
 
@@ -726,6 +760,14 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
 
         let accessToken = try await accessToken()
         let profile = try await fetchProfile(accessToken: accessToken)
+        // accessToken() may rotate the refresh credential. Never overwrite it
+        // with the older token loaded before that await.
+        guard let currentToken = try await tokenStore.load(),
+              tokenMatchesConfiguration(currentToken, config: normalized),
+              (try? config.normalized()) == normalized else {
+            throw AppError.microsoftNotSignedIn
+        }
+        tokenSet = currentToken
         tokenSet.userID = profile.id
         tokenSet.accountName = profile.userPrincipalName ?? profile.displayName ?? tokenSet.accountName
         try await tokenStore.save(tokenSet)
@@ -733,6 +775,11 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
     }
 
     func signOut() async throws {
+        credentialGeneration += 1
+        refreshTask?.cancel()
+        refreshTask = nil
+        currentSession?.cancel()
+        currentSession = nil
         try await tokenStore.clear()
     }
 
@@ -849,24 +896,7 @@ final class MicrosoftGraphAuthClient: NSObject, ASWebAuthenticationPresentationC
     }
 
     private static func authorizationCode(from url: URL, expectedState: String) throws -> String {
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            throw AppError.invalidResponse
-        }
-        let items = components.queryItems ?? []
-        if let error = items.first(where: { $0.name == "error" })?.value {
-            let description = items.first(where: { $0.name == "error_description" })?.value
-            throw AppError.api(
-                "Microsoft sign-in failed: " +
-                    [error, description].compactMap(\.self).joined(separator: ": ")
-            )
-        }
-        guard items.first(where: { $0.name == "state" })?.value == expectedState else {
-            throw AppError.api("Microsoft sign-in returned an invalid state.")
-        }
-        guard let code = items.first(where: { $0.name == "code" })?.value?.nilIfBlank else {
-            throw AppError.api("Microsoft sign-in did not return an authorization code.")
-        }
-        return code
+        try MicrosoftOAuthCallback.authorizationCode(from: url, expectedState: expectedState)
     }
 
     private func exchangeCode(
@@ -1045,6 +1075,22 @@ final class MicrosoftTeamsPresenceService {
             return
         }
 
+        guard session.expiresAt > Date() else {
+            clearManagedState(defaults)
+            return
+        }
+        let currentUserID = usesNativeGraphAuth
+            ? try await authClient.graphUserID()
+            : try await cliClient.profile().id
+        guard currentUserID.caseInsensitiveCompare(session.userID) == .orderedSame else {
+            clearManagedState(defaults)
+            return
+        }
+        guard try await currentPresence().isPreferredBusy else {
+            clearManagedState(defaults)
+            return
+        }
+
         do {
             if usesNativeGraphAuth {
                 let accessToken = try await authClient.accessToken()
@@ -1055,36 +1101,6 @@ final class MicrosoftTeamsPresenceService {
                 )
             } else {
                 try await cliClient.clearPreferredPresence(userID: session.userID)
-            }
-        } catch {
-            if !isMissingPresenceSession(error) {
-                throw error
-            }
-        }
-        clearManagedState(defaults)
-    }
-
-    func clearCurrentPreferredPresence() async throws {
-        let defaults = UserDefaults.standard
-        let userID: String
-        if let session = loadManagedSession(defaults) {
-            userID = session.userID
-        } else if usesNativeGraphAuth {
-            userID = try await authClient.graphUserID()
-        } else {
-            userID = try await cliClient.profile().id
-        }
-
-        do {
-            if usesNativeGraphAuth {
-                let accessToken = try await authClient.accessToken()
-                try await postPresenceAction(
-                    path: "/users/\(userID.pathSegmentEncoded)/presence/clearUserPreferredPresence",
-                    accessToken: accessToken,
-                    body: [:]
-                )
-            } else {
-                try await cliClient.clearPreferredPresence(userID: userID)
             }
         } catch {
             if !isMissingPresenceSession(error) {

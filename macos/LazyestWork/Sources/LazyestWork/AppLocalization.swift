@@ -59,9 +59,7 @@ enum AppAppearanceSettings {
     static func load() -> AppAppearance {
         guard let value = UserDefaults.standard.string(forKey: appearanceKey),
               let appearance = AppAppearance(rawValue: value) else {
-            // Lazyest Work's dark presentation is the product default even
-            // when macOS itself uses the light appearance.
-            return .dark
+            return .system
         }
         return appearance
     }
@@ -81,7 +79,7 @@ struct AppText {
     var settings: String { s("Settings", "설정") }
     var back: String { s("Back", "뒤로") }
     var general: String { s("General", "일반") }
-    var notifications: String { s("Calendar & Mail", "캘린더·메일") }
+    var notifications: String { s("Calendar & Mail", "캘린더 및 메일") }
     var languageLabel: String { s("Language", "언어") }
     var languageSubtitle: String { s("Choose the app display language.", "앱 표시 언어를 선택합니다.") }
     var appearance: String { s("Appearance", "화면 모드") }
@@ -120,7 +118,7 @@ struct AppText {
     var teamsStatus: String { s("Teams status", "Teams 상태") }
     var teamsCLIName: String { "Microsoft 365 CLI" }
     var teamsCLIInstalled: String { s("Ready", "사용 가능") }
-    var teamsCLIRequired: String { s("Required once for Microsoft setup", "Microsoft 1회 설정에 필요") }
+    var teamsCLIRequired: String { s("One-time browser sign-in helper", "브라우저 로그인용 1회 설치") }
     var teamsInstallingCLI: String { s("Installing…", "설치 중…") }
     var teamsMicrosoftAccount: String { s("Microsoft account", "Microsoft 계정") }
     var teamsSignedOut: String { s("Not signed in", "로그인 안 됨") }
@@ -128,14 +126,14 @@ struct AppText {
     var teamsSigningIn: String { s("Complete sign-in in browser…", "브라우저 로그인 대기…") }
     var teamsSigningOut: String { s("Signing out…", "로그아웃 중…") }
     var teamsCheckingConnection: String { s("Checking…", "확인 중…") }
-    var teamsMeetingBusy: String { s("Busy during calendar events", "일정 중 Busy") }
+    var teamsMeetingBusy: String { s("Busy during meetings", "회의 중 다른 용무 중") }
     var teamsSignInFirst: String { s("Sign in to Microsoft first", "Microsoft 로그인 후 사용") }
     var teamsResumeAfterSignIn: String { s("Will resume after Microsoft sign-in", "Microsoft 로그인 후 자동 재개") }
     var teamsCalendarRequired: String { s("Connect Google Calendar first", "Google 캘린더 연결 후 사용") }
-    var teamsBusyOffSubtitle: String { s("Automatically set Busy for accepted calendar events · Off", "수락한 일정 중 자동 변경 · 꺼짐") }
+    var teamsBusyOffSubtitle: String { s("Off", "꺼짐") }
     var mail: String { s("Mail", "메일") }
     var inboxUnreadBadge: String { s("Inbox unread badge", "받은편지함 안 읽음 배지") }
-    var inboxUnreadBadgeSubtitle: String { s("Unread count; rechecks briefly after Gmail opens.", "안 읽은 개수 · Gmail을 연 뒤 잠시 재확인") }
+    var inboxUnreadBadgeSubtitle: String { s("Shows the Inbox unread count. Rechecks after opening Gmail.", "받은편지함의 안 읽은 개수를 표시하고 Gmail을 연 뒤 다시 확인합니다.") }
     var account: String { s("Account", "계정") }
     var googleAccount: String { s("Google account", "Google 계정") }
     var participants: String { s("Participants", "참여자") }
@@ -212,6 +210,8 @@ struct AppText {
     func localizedCallBlockStatus(_ status: String) -> String {
         guard language == .korean else { return status }
         switch status {
+        case "Teams call block is off.":
+            return s("Off", "꺼짐")
         case "Off. Turn on Teams call confirmation.":
             return "꺼짐"
         case "Off. Accessibility permission is needed before Teams calls can be blocked.":

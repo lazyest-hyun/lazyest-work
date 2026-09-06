@@ -26,8 +26,6 @@ run_apple_network_tool() {
     -u GIT_SSL_CAINFO \
     -u NODE_EXTRA_CA_CERTS \
     -u AWS_CA_BUNDLE \
-    -u M2T_AWS_CA_BUNDLE \
-    -u M2T_DOCKER_EXTRA_CA_CERTS \
     "$@"
 }
 

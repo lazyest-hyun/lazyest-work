@@ -5,12 +5,15 @@ MODE="${1:-run}"
 APP_NAME="LazyestWork"
 BUNDLE_ID="${GWS_BUNDLE_ID:-com.lazyest.work}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_BUNDLE="$ROOT_DIR/dist/Lazyest Work.app"
+APP_BUNDLE="/Applications/Lazyest Work.app"
 APP_BINARY="$APP_BUNDLE/Contents/MacOS/LazyestWork"
 
-/usr/bin/pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+case "$MODE" in
+  run|--debug|debug|--logs|logs|--telemetry|telemetry|--verify|verify) ;;
+  *) echo "usage: $0 [run|--debug|--logs|--telemetry|--verify]" >&2; exit 2 ;;
+esac
 
-# Preserve this developer machine's existing Google session configuration for
+# Reuse the installed public OAuth configuration for
 # local Run actions. Public artifacts always receive publisher config in CI.
 if [[ -z "${GWS_GOOGLE_CLIENT_ID:-}" && -f "/Applications/Lazyest Work.app/Contents/Info.plist" ]]; then
   existing_client_id="$(/usr/libexec/PlistBuddy -c 'Print :GIDClientID' "/Applications/Lazyest Work.app/Contents/Info.plist" 2>/dev/null || true)"
@@ -19,10 +22,10 @@ if [[ -z "${GWS_GOOGLE_CLIENT_ID:-}" && -f "/Applications/Lazyest Work.app/Conte
   fi
 fi
 
-"$ROOT_DIR/scripts/build-macos-app.sh"
+"$ROOT_DIR/scripts/install-macos-app.sh" --system --no-open
 
 open_app() {
-  /usr/bin/open -n "$APP_BUNDLE"
+  /usr/bin/open "$APP_BUNDLE"
 }
 
 case "$MODE" in

@@ -23,13 +23,18 @@ struct MicrosoftTeamsSettingsCard: View {
             accountRow
             automationRow
         }
+        .help(text.s(
+            "Teams status uses your work or school account through browser sign-in. Organization policies can require approval. Local call controls work without a Microsoft connection.",
+            "Teams 상태는 회사 또는 학교 계정으로 브라우저에서 로그인합니다. 조직 정책에 따라 승인이 필요할 수 있습니다. 통화 보호는 Microsoft 연결 없이 사용할 수 있습니다."
+        ))
     }
 
     private var cliRow: some View {
         settingsRow(symbol: "terminal") {
             VStack(alignment: .leading, spacing: 2) {
-                Text(text.teamsCLIName)
+                Text(text.s("Microsoft sign-in helper", "Microsoft 로그인 도구"))
                     .font(.system(size: 13, weight: .semibold))
+                    .help(text.teamsCLIName)
                 if !isCLIInstalled {
                     Text(text.teamsCLIRequired)
                         .font(.system(size: 11))
@@ -82,6 +87,7 @@ struct MicrosoftTeamsSettingsCard: View {
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .disabled(operation.isActive)
+                            .help(text.s("Use only if the personal sign-in app was deleted. This does not override organization policy.", "개인 로그인 앱이 삭제된 경우 사용하세요. 조직 정책을 변경하지 않습니다."))
                     }
 
                     Button(text.signIn, action: onConnect)
@@ -107,7 +113,7 @@ struct MicrosoftTeamsSettingsCard: View {
 
             Spacer(minLength: 8)
 
-            Toggle("", isOn: $isPresenceEnabled)
+            Toggle(text.teamsMeetingBusy, isOn: $isPresenceEnabled)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .disabled(
@@ -130,6 +136,7 @@ struct MicrosoftTeamsSettingsCard: View {
 
             content()
         }
+        .frame(minHeight: 42)
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
         .menuSurface()
@@ -210,13 +217,13 @@ struct MicrosoftTeamsControlScrollBlockSettingsCard: View {
             title: text.teamsControlScrollBlock,
             subtitle: isEnabled
                 ? text.s(
-                    "On. Only blocks Control-scroll in the frontmost Teams window.",
-                    "켜짐. Teams가 전면일 때만 Control+스크롤을 차단합니다."
+                    "On in Teams",
+                    "Teams에서 켜짐"
                 )
                 : text.localizedCallBlockStatus(statusText),
             symbol: "magnifyingglass.circle",
             isOn: $isEnabled,
-            help: text.teamsControlScrollBlock
+            help: text.s("Blocks Control-scroll only inside the active Teams window.", "Teams 창이 활성화된 동안 그 창 안의 Control+스크롤만 차단합니다.")
         )
     }
 }
@@ -246,7 +253,7 @@ private struct MicrosoftTeamsProtectionToggleRow: View {
 
             Spacer()
 
-            Toggle("", isOn: $isOn)
+            Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .help(help)
