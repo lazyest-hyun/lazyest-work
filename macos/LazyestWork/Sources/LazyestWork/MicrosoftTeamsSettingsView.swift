@@ -30,69 +30,58 @@ struct MicrosoftTeamsSettingsCard: View {
     }
 
     private var cliRow: some View {
-        settingsRow(symbol: "terminal") {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text.s("Microsoft sign-in helper", "Microsoft 로그인 도구"))
-                    .font(.system(size: 13, weight: .semibold))
-                    .help(text.teamsCLIName)
-                if !isCLIInstalled {
-                    Text(text.teamsCLIRequired)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(
+            title: text.s("Microsoft sign-in helper", "Microsoft 로그인 도구"),
+            subtitle: isCLIInstalled ? text.teamsCLIName : text.teamsCLIRequired,
+            systemImage: "terminal"
+        ) {
             if operation == .installingCLI {
-                workingLabel(text.teamsInstallingCLI)
+                workingLabel(text.s("Installing…", "설치 중…"), help: text.teamsInstallingCLI)
             } else if isCLIInstalled {
-                statusLabel(text.installed, symbol: "checkmark.circle.fill", color: .green)
+                Label(text.installed, systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.green)
             } else {
                 Button(text.install, action: onInstallCLI)
                     .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
                     .disabled(operation.isActive)
             }
         }
     }
 
     private var accountRow: some View {
-        settingsRow(symbol: "person.crop.circle") {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text.teamsMicrosoftAccount)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(accountSubtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(
+            title: text.teamsMicrosoftAccount,
+            subtitle: accountSubtitle,
+            systemImage: "person.crop.circle"
+        ) {
             if operation == .settingUp {
-                workingLabel(text.s("One-time setup", "1회 설정 중"))
+                workingLabel(text.s("Setting up…", "설정 중…"))
             } else if operation == .signingIn {
-                workingLabel(text.teamsSigningIn)
+                workingLabel(text.s("Signing in…", "로그인 중…"), help: text.teamsSigningIn)
             } else if operation == .signingOut {
-                workingLabel(text.teamsSigningOut)
+                workingLabel(text.s("Signing out…", "로그아웃 중…"), help: text.teamsSigningOut)
             } else if connectionState.isConnected {
                 Button(text.signOut, action: onSignOut)
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
             } else {
                 HStack(spacing: 6) {
                     if usesNativeAuth {
-                        Button(text.s("Set up again", "다시 설정"), action: onResetSetup)
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(operation.isActive)
-                            .help(text.s("Use only if the personal sign-in app was deleted. This does not override organization policy.", "개인 로그인 앱이 삭제된 경우 사용하세요. 조직 정책을 변경하지 않습니다."))
+                        Button(action: onResetSetup) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .frame(width: 14)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(operation.isActive)
+                        .accessibilityLabel(text.s("Set up again", "다시 설정"))
+                        .help(text.s(
+                            "Set up again if the personal sign-in app was deleted. This does not override organization policy.",
+                            "개인 로그인 앱이 삭제된 경우 다시 설정합니다. 조직 정책을 변경하지 않습니다."
+                        ))
                     }
 
                     Button(text.signIn, action: onConnect)
                         .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
                         .disabled(!canSignIn || operation.isActive)
                 }
             }
@@ -100,19 +89,11 @@ struct MicrosoftTeamsSettingsCard: View {
     }
 
     private var automationRow: some View {
-        settingsRow(symbol: "person.crop.circle.badge.clock") {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text.teamsMeetingBusy)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(automationSubtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(
+            title: text.teamsMeetingBusy,
+            subtitle: automationSubtitle,
+            systemImage: "person.crop.circle.badge.clock"
+        ) {
             Toggle(text.teamsMeetingBusy, isOn: $isPresenceEnabled)
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -124,38 +105,17 @@ struct MicrosoftTeamsSettingsCard: View {
         }
     }
 
-    private func settingsRow<Content: View>(
-        symbol: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            content()
-        }
-        .frame(minHeight: 42)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .menuSurface()
-    }
-
-    private func workingLabel(_ title: String) -> some View {
+    private func workingLabel(_ title: String, help: String? = nil) -> some View {
         HStack(spacing: 6) {
             ProgressView()
                 .controlSize(.small)
+                .frame(width: 14, height: 14)
             Text(title)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
-    }
-
-    private func statusLabel(_ title: String, symbol: String, color: Color) -> some View {
-        Label(title, systemImage: symbol)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(color)
+        .help(help ?? title)
     }
 
     private var canSignIn: Bool {
@@ -236,30 +196,11 @@ private struct MicrosoftTeamsProtectionToggleRow: View {
     let help: String
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer()
-
+        SettingsRow(title: title, subtitle: subtitle, systemImage: symbol) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .help(help)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .menuSurface()
     }
 }

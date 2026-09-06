@@ -81,15 +81,15 @@ struct AppText {
     var general: String { s("General", "일반") }
     var notifications: String { s("Calendar & Mail", "캘린더 및 메일") }
     var languageLabel: String { s("Language", "언어") }
-    var languageSubtitle: String { s("Choose the app display language.", "앱 표시 언어를 선택합니다.") }
+    var languageSubtitle: String { s("App display language", "앱 표시 언어") }
     var appearance: String { s("Appearance", "화면 모드") }
-    var appearanceSubtitle: String { s("Choose the app appearance independently from macOS.", "macOS 화면 모드와 별도로 앱 화면을 선택합니다.") }
+    var appearanceSubtitle: String { s("Independent of macOS", "macOS와 별도로 적용") }
     var version: String { s("Version", "버전") }
-    var versionSubtitle: String { s("Installed app version and build number.", "설치된 앱 버전과 빌드 번호입니다.") }
+    var versionSubtitle: String { s("App version and build", "앱 버전과 빌드 번호") }
     var openAtLogin: String { s("Open at login", "로그인 시 열기") }
-    var openAtLoginSubtitle: String { s("Start Lazyest Work when you sign in to macOS.", "macOS 로그인 시 Lazyest Work를 시작합니다.") }
+    var openAtLoginSubtitle: String { s("Start after macOS sign-in", "macOS 로그인 후 자동 실행") }
     var githubRepository: String { s("GitHub repository", "GitHub 저장소") }
-    var githubRepositorySubtitle: String { s("Open releases, issues, and source updates.", "릴리스, 이슈, 소스 업데이트를 엽니다.") }
+    var githubRepositorySubtitle: String { s("Source, updates and issues", "소스, 업데이트와 이슈") }
     var open: String { s("Open", "열기") }
     var install: String { s("Install", "설치") }
     var installed: String { s("Installed", "설치됨") }
@@ -97,19 +97,19 @@ struct AppText {
     var connected: String { s("Connected", "연결됨") }
     var calendar: String { s("Calendar", "캘린더") }
     var desktopAlerts: String { s("Desktop alerts", "데스크톱 알림") }
-    var desktopAlertsSubtitle: String { s("Use macOS Notifications for meeting reminders.", "회의 리마인더에 macOS 알림을 사용합니다.") }
+    var desktopAlertsSubtitle: String { s("Meeting reminders in macOS", "회의 시작 전 macOS 알림") }
     var meetingAlert: String { s("Meeting alert", "회의 알림") }
     var testAlert: String { s("Test alert", "테스트 알림") }
-    var testAlertSubtitle: String { s("Send a sample macOS meeting notification.", "macOS 회의 알림 샘플을 보냅니다.") }
+    var testAlertSubtitle: String { s("Send a sample meeting alert", "예시 회의 알림 보내기") }
     var send: String { s("Send", "보내기") }
-    var doNotDisturbDuringMeetings: String { s("Do Not Disturb during meetings", "회의 중 방해금지") }
+    var doNotDisturbDuringMeetings: String { s("Do Not Disturb in meetings", "회의 중 방해금지") }
     var dndApprovalNeeded: String { s("Approval needed. Click Approve once, then Add Shortcut.", "승인이 필요합니다. 승인 후 macOS에서 단축어 추가를 한 번 누르세요.") }
     var dndSubtitle: String { s("Turns on Do Not Disturb only for accepted meetings. Existing approval is reused.", "수락한 회의 중에만 방해금지를 켭니다. 기존 승인은 재사용됩니다.") }
     var dndPausedSubtitle: String { s("Paused for this meeting because Do Not Disturb was changed manually.", "방해금지를 직접 변경해서 이 회의 동안 자동화를 멈췄습니다.") }
     var approve: String { s("Approve", "승인") }
     var approveHelp: String { s("Open macOS Shortcuts approval", "macOS 단축어 승인을 엽니다") }
     var notificationSettings: String { s("Notification settings", "알림 설정") }
-    var notificationSettingsSubtitle: String { s("Open this app's macOS notification controls.", "이 앱의 macOS 알림 설정을 엽니다.") }
+    var notificationSettingsSubtitle: String { s("macOS app notifications", "macOS의 앱 알림 설정") }
     var teamsCallBlock: String { s("Teams call confirmation", "Teams 통화 확인") }
     var teams: String { "Teams" }
     var teamsCallBlockHelp: String { s("Ask before Teams call buttons", "Teams 통화 버튼을 누르기 전에 확인합니다") }
@@ -133,12 +133,12 @@ struct AppText {
     var teamsBusyOffSubtitle: String { s("Off", "꺼짐") }
     var mail: String { s("Mail", "메일") }
     var inboxUnreadBadge: String { s("Inbox unread badge", "받은편지함 안 읽음 배지") }
-    var inboxUnreadBadgeSubtitle: String { s("Shows the Inbox unread count. Rechecks after opening Gmail.", "받은편지함의 안 읽은 개수를 표시하고 Gmail을 연 뒤 다시 확인합니다.") }
+    var inboxUnreadBadgeSubtitle: String { s("Unread messages in Inbox", "받은편지함의 안 읽은 메일 수") }
     var account: String { s("Account", "계정") }
     var googleAccount: String { s("Google account", "Google 계정") }
     var participants: String { s("Participants", "참여자") }
     var host: String { s("Host", "주최자") }
-    var signOut: String { s("Sign Out", "로그아웃") }
+    var signOut: String { s("Sign out", "로그아웃") }
     var cancel: String { s("Cancel", "취소") }
 
     func participantCount(_ count: Int) -> String {

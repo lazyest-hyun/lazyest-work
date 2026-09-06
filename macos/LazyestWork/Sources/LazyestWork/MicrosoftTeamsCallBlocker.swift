@@ -5,12 +5,33 @@ import Foundation
 import LazyestWorkCore
 
 @MainActor
-private final class TeamsCallConfirmationController: NSObject {
+final class TeamsCallConfirmationController: NSObject {
     private let panel: NSPanel
     private var confirmed = false
 
-    override init() {
-        let text = AppText(language: AppLanguageSettings.load())
+    #if LAZYEST_WORK_PREVIEW
+    private var previewViews: [String: NSView] = [:]
+
+    var previewPanel: NSPanel { panel }
+
+    var previewLayoutFrames: [String: CGRect] {
+        guard let contentView = panel.contentView else { return [:] }
+        return previewViews.reduce(into: [String: CGRect]()) { frames, entry in
+            let (identifier, view) = entry
+            if ["confirmation.title", "confirmation.message", "confirmation.cancel", "confirmation.confirm"].contains(identifier),
+               let superview = view.superview {
+                // Native labels and buttons include drawing insets outside
+                // the rect AppKit uses to align neighboring controls.
+                frames[identifier] = contentView.convert(view.alignmentRect(forFrame: view.frame), from: superview)
+            } else {
+                frames[identifier] = contentView.convert(view.bounds, from: view)
+            }
+        }
+    }
+    #endif
+
+    init(language: AppLanguage? = nil) {
+        let text = AppText(language: language ?? AppLanguageSettings.load())
         panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 420, height: 196),
             styleMask: [.titled, .fullSizeContentView],
@@ -31,9 +52,17 @@ private final class TeamsCallConfirmationController: NSObject {
         container.translatesAutoresizingMaskIntoConstraints = false
 
         let icon = NSImageView(image: NSImage(systemSymbolName: "phone.arrow.up.right", accessibilityDescription: nil) ?? NSImage())
-        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.frame = NSRect(x: 0, y: 0, width: 34, height: 34)
+        icon.autoresizingMask = [.width, .height]
+        icon.imageScaling = .scaleProportionallyDown
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 28, weight: .medium)
         icon.contentTintColor = .systemOrange
+
+        // SF Symbols have optical alignment insets. A plain slot keeps them
+        // from changing the stack's spacing or the text origin.
+        let iconSlot = NSView(frame: NSRect(x: 0, y: 0, width: 34, height: 34))
+        iconSlot.translatesAutoresizingMaskIntoConstraints = false
+        iconSlot.addSubview(icon)
 
         let title = NSTextField(labelWithString: text.callConfirmTitle)
         title.translatesAutoresizingMaskIntoConstraints = false
@@ -47,6 +76,8 @@ private final class TeamsCallConfirmationController: NSObject {
         message.textColor = .secondaryLabelColor
         message.maximumNumberOfLines = 3
         message.lineBreakMode = .byWordWrapping
+        message.preferredMaxLayoutWidth = 324
+        message.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let textStack = NSStackView(views: [title, message])
         textStack.translatesAutoresizingMaskIntoConstraints = false
@@ -54,7 +85,7 @@ private final class TeamsCallConfirmationController: NSObject {
         textStack.alignment = .leading
         textStack.spacing = 8
 
-        let headerStack = NSStackView(views: [icon, textStack])
+        let headerStack = NSStackView(views: [iconSlot, textStack])
         headerStack.translatesAutoresizingMaskIntoConstraints = false
         headerStack.orientation = .horizontal
         headerStack.alignment = .top
@@ -76,15 +107,18 @@ private final class TeamsCallConfirmationController: NSObject {
         buttonStack.orientation = .horizontal
         buttonStack.alignment = .centerY
         buttonStack.spacing = 10
-        buttonStack.distribution = .fillEqually
+        buttonStack.distribution = .fill
 
         container.addSubview(headerStack)
         container.addSubview(buttonStack)
         panel.contentView = container
 
         NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 34),
-            icon.heightAnchor.constraint(equalToConstant: 34),
+            container.widthAnchor.constraint(equalToConstant: 420),
+            container.heightAnchor.constraint(equalToConstant: 196),
+            iconSlot.widthAnchor.constraint(equalToConstant: 34),
+            iconSlot.heightAnchor.constraint(equalToConstant: 34),
+            message.widthAnchor.constraint(equalToConstant: 324),
             headerStack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 24),
             headerStack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -24),
             headerStack.topAnchor.constraint(equalTo: container.topAnchor, constant: 24),
@@ -93,6 +127,18 @@ private final class TeamsCallConfirmationController: NSObject {
             cancelButton.widthAnchor.constraint(equalToConstant: 96),
             confirmButton.widthAnchor.constraint(equalToConstant: 112)
         ])
+
+        #if LAZYEST_WORK_PREVIEW
+        previewViews = [
+            "confirmation.icon": iconSlot,
+            "confirmation.title": title,
+            "confirmation.message": message,
+            "confirmation.cancel": cancelButton,
+            "confirmation.confirm": confirmButton,
+            "confirmation.header": headerStack,
+            "confirmation.buttons": buttonStack
+        ]
+        #endif
     }
 
     func run() -> Bool {

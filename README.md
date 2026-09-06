@@ -1,5 +1,10 @@
 # Lazyest Work
 
+
+**UI 개선 소스: 0.4.8.** 설정 4개 탭과 편집기·확인창의 위치를 통일했으며, 실제 UI 코드의 212개 합성 화면과 8,960개 배치 검사를 통과했습니다. 0.4.8은 release 빌드와 Developer ID 서명까지 완료했지만 기존 공증 인증 프로필 접근 실패로 공증·설치를 완료하지 못했습니다. 현재 검증된 설치본과 배포 DMG는 아래의 0.4.7입니다. [화면 점검 기록](docs/ui-layout-audit.md)
+
+![캘린더 설정 개선 예시](docs/screenshots/work-calendar.png)
+
 Google Workspace와 회의 기능을 메뉴 막대에서 빠르게 사용하는 macOS 앱입니다.
 
 ![Lazyest Work의 워크스페이스 바로가기와 Google 로그인](docs/screenshots/work-overview.png)

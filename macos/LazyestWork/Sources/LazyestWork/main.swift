@@ -2920,12 +2920,11 @@ struct AlertLeadSettingRow: View {
     private var text: AppText { AppText(language: language) }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Label(text.meetingAlert, systemImage: "bell")
-                .font(.system(size: 13, weight: .medium))
-
-            Spacer()
-
+        SettingsRow(
+            title: text.meetingAlert,
+            subtitle: text.s("Before each event", "일정 시작 전 알림"),
+            systemImage: "bell"
+        ) {
             Menu {
                 ForEach(options, id: \.self) { minutes in
                     Button {
@@ -2948,15 +2947,12 @@ struct AlertLeadSettingRow: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 10)
-                .frame(height: 30)
+                .frame(height: SettingsRowMetrics.controlHeight)
                 .menuSurface(.inset)
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
     }
 
     private func optionTitle(_ minutes: Int) -> String {
@@ -2970,32 +2966,16 @@ struct LanguagePickerRow: View {
     @Binding var selection: AppLanguage
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "globe")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-            }
-
-            Spacer(minLength: 8)
-
-            Picker("", selection: $selection) {
+        SettingsRow(title: title, subtitle: subtitle, systemImage: "globe") {
+            Picker(title, selection: $selection) {
                 ForEach(AppLanguage.allCases) { language in
                     Text(language.displayName).tag(language)
                 }
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .frame(width: 116)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
-        .help(subtitle)
     }
 }
 
@@ -3006,32 +2986,16 @@ struct AppearancePickerRow: View {
     @Binding var selection: AppAppearance
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "circle.lefthalf.filled")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-            }
-
-            Spacer(minLength: 8)
-
-            Picker("", selection: $selection) {
+        SettingsRow(title: title, subtitle: subtitle, systemImage: "circle.lefthalf.filled") {
+            Picker(title, selection: $selection) {
                 ForEach(AppAppearance.allCases) { appearance in
                     Text(appearance.displayName(language: language)).tag(appearance)
                 }
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .frame(width: 116)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
-        .help(subtitle)
     }
 }
 
@@ -3042,27 +3006,11 @@ struct NotificationToggleRow: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
-        .help(subtitle)
     }
 }
 
@@ -3077,27 +3025,10 @@ struct MeetingFocusToggleRow: View {
     let onApprove: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
             if isApprovalPending, !isOn {
                 Button(approveTitle, action: onApprove)
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
                     .help(approveHelp)
             } else {
                 Toggle(title, isOn: $isOn)
@@ -3105,9 +3036,6 @@ struct MeetingFocusToggleRow: View {
                     .toggleStyle(.switch)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
     }
 }
 
@@ -3121,33 +3049,13 @@ struct SettingsActionRow: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
             Button(role: buttonRole, action: action) {
                 Text(buttonTitle)
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
             .disabled(isDisabled)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
     }
 }
 
@@ -3158,27 +3066,11 @@ struct SettingsInfoRow: View {
     let systemImage: String
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
             Text(value)
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
                 .textSelection(.enabled)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
-        .help(subtitle)
     }
 }
 
@@ -3190,55 +3082,31 @@ private struct WorkspaceIconDownloadSettingsRow: View {
     private var text: AppText { AppText(language: language) }
 
     var body: some View {
-        HStack(spacing: 10) {
-            GoogleBrandIcon()
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text.s("Google Workspace app icons", "Google Workspace 앱 아이콘"))
-                    .font(.system(size: 13, weight: .medium))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 8)
-
+        SettingsRow(
+            title: text.s("Workspace icons", "Workspace 아이콘"),
+            subtitle: subtitle,
+            id: "googleIcons",
+            icon: { GoogleBrandIcon() }
+        ) {
             Button(buttonTitle, action: action)
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .disabled(!isDownloadEnabled || state == .installing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .menuSurface()
     }
 
     private var subtitle: String {
         guard isDownloadEnabled else {
-            return text.s(
-                "Icon downloads are disabled in this build.",
-                "이 빌드에서는 아이콘 다운로드를 사용할 수 없습니다."
-            )
+            return text.s("Downloads unavailable", "다운로드 사용 불가")
         }
         switch state {
         case .idle:
-            return text.s(
-                "Download official product icons to this Mac.",
-                "공식 제품 아이콘을 이 Mac에 다운로드합니다."
-            )
+            return text.s("Official Google app icons", "Google 공식 앱 아이콘")
         case .installing:
             return text.s("Downloading icons…", "아이콘 다운로드 중…")
         case .installed(let count):
-            return text.s(
-                "\(count) product icons are installed on this Mac.",
-                "이 Mac에 제품 아이콘 \(count)개가 설치되어 있습니다."
-            )
+            return text.s("\(count) icons installed", "아이콘 \(count)개 설치됨")
         case .failed:
-            return text.s(
-                "Some icons could not be downloaded. Try again.",
-                "일부 아이콘을 다운로드하지 못했습니다. 다시 시도하세요."
-            )
+            return text.s("Download incomplete. Try again.", "다운로드 실패. 다시 시도하세요.")
         }
     }
 
@@ -3333,7 +3201,6 @@ struct UpcomingEventsView: View {
                         title: isExpanded ? text.s("Show today only", "오늘만 보기") : text.s("Show this week", "이번 주 보기"),
                         action: onToggleExpanded
                     )
-                    .frame(width: 24, height: 24)
                 }
 
                 if visibleEvents.isEmpty {
@@ -3638,10 +3505,8 @@ struct WorkspaceGrid: View {
                         title: isExpanded ? text.s("Collapse apps", "앱 접기") : text.s("Show all apps", "모든 앱 보기"),
                         action: onToggleExpanded
                     )
-                    .frame(width: 24, height: 24)
                 }
                 IconButton(symbolName: "slider.horizontal.3", title: text.s("Manage apps", "앱 관리"), action: onManageApps)
-                    .frame(width: 24, height: 24)
             }
 
             LazyVGrid(columns: columns, spacing: 8) {
@@ -3969,7 +3834,7 @@ actor WorkspaceIconDownloadStore {
     private static let cacheableIconNames = Set(installableIconNames)
 }
 
-private enum AppSettingsSection: String, CaseIterable, Identifiable {
+enum AppSettingsSection: String, CaseIterable, Identifiable {
     case general
     case notifications
     case teams
@@ -4103,7 +3968,9 @@ struct AppSettingsView: View {
         onUpdateTeamsControlScrollBlock: @escaping (Bool) -> Bool,
         onRefreshTeamsCallBlockPermissions: @escaping () -> Void,
         onUpdateMailBadge: @escaping (Bool) -> Void,
-        onUpdateLaunchAtLogin: @escaping (Bool) -> Void
+        onUpdateLaunchAtLogin: @escaping (Bool) -> Void,
+        initialSection: AppSettingsSection = .general,
+        initialIconInstallState: WorkspaceIconInstallState? = nil
     ) {
         _draftAlertLeadMinutes = State(initialValue: initialAlertLeadMinutes)
         _draftCalendarNotificationsEnabled = State(initialValue: initialCalendarNotificationsEnabled)
@@ -4115,12 +3982,17 @@ struct AppSettingsView: View {
         _draftTeamsControlScrollBlockEnabled = State(initialValue: initialTeamsControlScrollBlockEnabled)
         _draftMailBadgeEnabled = State(initialValue: initialMailBadgeEnabled)
         _draftLaunchAtLoginEnabled = State(initialValue: initialLaunchAtLoginEnabled)
-        let cachedIconStatus = WorkspaceIconDownloadStore.cachedInstallStatus()
-        _iconInstallState = State(
-            initialValue: cachedIconStatus.downloaded == cachedIconStatus.total
-                ? .installed(cachedIconStatus.downloaded)
-                : .idle
-        )
+        _selectedSection = State(initialValue: initialSection)
+        if let initialIconInstallState {
+            _iconInstallState = State(initialValue: initialIconInstallState)
+        } else {
+            let cachedIconStatus = WorkspaceIconDownloadStore.cachedInstallStatus()
+            _iconInstallState = State(
+                initialValue: cachedIconStatus.downloaded == cachedIconStatus.total
+                    ? .installed(cachedIconStatus.downloaded)
+                    : .idle
+            )
+        }
         self.connectionState = connectionState
         self.isBusy = isBusy
         self.errorMessage = errorMessage
@@ -4176,11 +4048,13 @@ struct AppSettingsView: View {
 
                 Text(text.settings)
                     .font(.system(size: 17, weight: .semibold))
+                    .workLayoutProbe("page.title")
 
                 Spacer()
             }
             .padding(.horizontal, 14)
             .frame(height: PopoverLayout.headerHeight)
+            .workLayoutProbe("page.header")
 
             MenuDivider()
 
@@ -4191,22 +4065,14 @@ struct AppSettingsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 10)
             .padding(.top, 10)
             .padding(.bottom, 6)
+            .workLayoutProbe("settings.selector")
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 10) {
-                    if let (message, recovery) = activeError {
-                        ErrorBanner(
-                            message: message,
-                            actionTitle: recovery?.buttonTitle,
-                            action: recovery.map { recovery in
-                                { onRecoverError(recovery) }
-                            }
-                        )
-                    }
-
                     switch selectedSection {
                     case .general:
                         LanguagePickerRow(
@@ -4312,7 +4178,7 @@ struct AppSettingsView: View {
                             systemImage: "person.crop.circle",
                             buttonTitle: connectionState.isConnected
                                 ? text.signOut
-                                : text.s("Sign in with Google", "Google로 로그인"),
+                                : text.signIn,
                             buttonRole: nil,
                             isDisabled: isGoogleAccountActionDisabled,
                             action: performGoogleAccountAction
@@ -4330,11 +4196,25 @@ struct AppSettingsView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
+                .workLayoutProbe("settings.content")
             }
             .id(selectedSection)
             .clipped()
 
+            // Status changes must not displace the settings controls above.
+            if let (message, recovery) = activeError {
+                ErrorBanner(
+                    message: message,
+                    actionTitle: recovery?.buttonTitle,
+                    action: recovery.map { recovery in
+                        { onRecoverError(recovery) }
+                    }
+                )
+                .padding(.horizontal, 10)
+                .padding(.bottom, 10)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: currentLanguage) { _, newValue in
             draftLanguage = newValue
         }
@@ -4516,7 +4396,7 @@ struct AppSettingsView: View {
     }
 }
 
-private enum WorkspaceIconInstallState: Equatable {
+enum WorkspaceIconInstallState: Equatable {
     case idle
     case installing
     case installed(Int)
@@ -4554,6 +4434,7 @@ struct WorkspaceAppsEditor: View {
 
                 Text(text.s("Workspace", "워크스페이스"))
                     .font(.system(size: 17, weight: .semibold))
+                    .workLayoutProbe("page.title")
 
                 Text(visibleCountText)
                     .font(.system(size: 11, weight: .medium))
@@ -4578,6 +4459,7 @@ struct WorkspaceAppsEditor: View {
             }
             .padding(.horizontal, 14)
             .frame(height: PopoverLayout.headerHeight)
+            .workLayoutProbe("page.header")
 
             MenuDivider()
 
@@ -4600,6 +4482,7 @@ struct WorkspaceAppsEditor: View {
                                     onMoveToBottom: { moveToBottom(index: selectedIndex) },
                                     onDelete: { delete(index: selectedIndex) }
                                 )
+                                .workLayoutProbe("editor.detail")
                             }
 
                             WorkspaceAppsGridEditor(
@@ -4608,6 +4491,7 @@ struct WorkspaceAppsEditor: View {
                                 selectedAppID: $selectedAppID,
                                 draggingAppID: $draggingAppID
                             )
+                            .workLayoutProbe("editor.grid")
                         }
                         .padding(10)
                     }
