@@ -1,11 +1,16 @@
 # Lazyest Work
 
+Mac 메뉴 막대에서 Google 캘린더의 다음 회의를 확인하고, 수락한 시간 지정 일정에 맞춰 Microsoft Teams 상태를 바쁨으로 바꿀 수 있습니다.
 
-**UI 개선 소스: 0.4.8.** 설정 4개 탭과 편집기·확인창의 위치를 통일했으며, 실제 UI 코드의 212개 합성 화면과 8,960개 배치 검사를 통과했습니다. 0.4.8은 release 빌드와 Developer ID 서명까지 완료했지만 기존 공증 인증 프로필 접근 실패로 공증·설치를 완료하지 못했습니다. 현재 검증된 설치본과 배포 DMG는 아래의 0.4.7입니다. [화면 점검 기록](docs/ui-layout-audit.md)
+**[Work 0.4.6 공개판 · PKG](https://github.com/lazyest-hyun/lazyest-work/releases/tag/v0.4.6)**　macOS 14+ · Apple Silicon
+
+릴리스의 **Assets**에서 `LazyestWork-0.4.6-macOS.pkg`를 선택하세요. 일정 확인과 Teams 상태 변경에는 각각 계정 연결과 동의가 필요합니다. 회사 계정이라면 조직의 승인 조건도 확인하세요.
+
+[설치 전 확인](https://lazyest.com/work#public-pkg) · [받은 PKG 대조하기](https://lazyest.com/mac-tools#verify) · [Google 데이터 사용 안내](https://lazyest.com/google-data-use)
+
+**아래 화면은 소스 0.4.8의 예시입니다.** 설정 탭 4개와 편집기·확인창의 위치를 통일하고 합성 화면 212개와 배치 8,960건을 확인했습니다. 0.4.8은 release 빌드와 Developer ID 서명까지 마쳤습니다. 기존 공증 프로필에 접근하지 못해 공증과 설치는 완료하지 못했습니다. 로컬에서 검증한 DMG는 0.4.7이며 GitHub의 공개 PKG는 0.4.6입니다. [화면 점검 기록](docs/ui-layout-audit.md)
 
 ![캘린더 설정 개선 예시](docs/screenshots/work-calendar.png)
-
-Google Workspace와 회의 기능을 메뉴 막대에서 빠르게 사용하는 macOS 앱입니다.
 
 ![Lazyest Work의 워크스페이스 바로가기와 Google 로그인](docs/screenshots/work-overview.png)
 
@@ -13,7 +18,7 @@ Google Workspace와 회의 기능을 메뉴 막대에서 빠르게 사용하는 
 
 macOS 14 이상이 필요합니다. 2026년 9월 6일 기준 **0.4.7 Apple Silicon DMG**를 로컬에서 준비하고 앱·DMG의 Developer ID 서명, Apple 공증, 스테이플과 Gatekeeper 검증을 완료했습니다. 이 새 버전은 아직 공개 GitHub Release에 게시하지 않았습니다. 공개 페이지에 남아 있는 PKG는 이전 버전이며 이번 DMG와 다릅니다.
 
-공개되면 DMG와 SHA-256 체크섬을 확인하고 앱을 `/Applications`로 옮깁니다. 기존 앱을 종료한 뒤 설치한 `/Applications/Lazyest Work.app`을 실행하세요. 지금 직접 빌드하려면 아래 `소스에서 빌드` 안내를 따릅니다.
+공개 PKG를 쓰는 분은 소스를 별도로 빌드할 필요가 없습니다. 개발용 설치 방법은 아래 `소스에서 빌드` 항목을 참고하세요.
 
 1. 앱을 열고 메뉴 막대의 가방 아이콘을 누릅니다.
 2. **Google로 로그인**을 눌러 캘린더와 Gmail 안 읽은 개수 접근을 허용합니다.
@@ -112,11 +117,11 @@ cargo clippy --all-targets -- -D warnings
 
 ## 배포
 
-현재 DMG 배포에는 Google OAuth 구성, Developer ID Application 인증서와 Apple 공증이 필요합니다. 별도 PKG를 만들 때만 Developer ID Installer 인증서가 추가로 필요합니다. [배포 절차](docs/distribution.md)를 따르세요. 빌드나 소스 푸시는 GitHub Release 게시를 수행하지 않습니다.
+개발자가 새 DMG를 만들 때는 Google OAuth 구성, Developer ID Application 인증서와 Apple 공증이 필요합니다. 별도 PKG를 만들 때만 Developer ID Installer 인증서가 추가로 필요합니다. [배포 절차](docs/distribution.md)를 따르세요. 빌드나 소스 푸시는 GitHub Release 게시를 수행하지 않습니다.
 
 ### DMG 패키지
 
-현재 배포 형식은 DMG입니다. Developer ID Application으로 서명한 앱을 준비하면 Installer 인증서 없이 패키징할 수 있습니다. 이 명령은 앱과 DMG를 각각 Apple에 공증하고 Gatekeeper 검사를 통과한 파일 및 상대 경로 SHA-256 체크섬을 남깁니다. 공개 업로드는 수행하지 않습니다.
+개발자가 새 배포본을 만들 때 쓰는 형식은 DMG입니다. Developer ID Application으로 서명한 앱을 준비하면 Installer 인증서 없이 패키징할 수 있습니다. 이 명령은 앱과 DMG를 각각 Apple에 공증하고 Gatekeeper 검사를 통과한 파일 및 상대 경로 SHA-256 체크섬을 남깁니다. 공개 업로드는 수행하지 않습니다.
 
 ```sh
 LAZYEST_CODESIGN_IDENTITY="Developer ID Application: <publisher> (<team-id>)" \
